@@ -25,3 +25,45 @@ def test_six_new_activities_are_available():
         "Debate Club",
         "Robotics Club",
     }.issubset(activities)
+
+
+def test_unregister_removes_participant(monkeypatch):
+    monkeypatch.setitem(
+        activities,
+        "Test Activity",
+        {
+            "description": "Activity used for tests",
+            "schedule": "Fridays",
+            "max_participants": 10,
+            "participants": ["student@mergington.edu"],
+        },
+    )
+
+    response = client.delete(
+        "/activities/Test%20Activity/participants",
+        params={"email": "student@mergington.edu"},
+    )
+
+    assert response.status_code == 200
+    assert activities["Test Activity"]["participants"] == []
+
+
+def test_unregister_rejects_student_not_registered(monkeypatch):
+    monkeypatch.setitem(
+        activities,
+        "Test Activity",
+        {
+            "description": "Activity used for tests",
+            "schedule": "Fridays",
+            "max_participants": 10,
+            "participants": [],
+        },
+    )
+
+    response = client.delete(
+        "/activities/Test%20Activity/participants",
+        params={"email": "student@mergington.edu"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Student is not registered for this activity"
